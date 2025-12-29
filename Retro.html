@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mes Consoles Rétro</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  body {
+    background-color: #000000; /* Fond noir */
+    color: #ffffff;
+  }
+  h1 {
+    color: #a855f7; /* Violet brillant */
+    text-shadow: 0 0 5px #a855f7, 0 0 10px #a855f7, 0 0 20px #a855f7;
+  }
+  .card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(255,255,255,0.2); transition: all 0.3s ease; }
+  .game-card:hover { transform: scale(1.05); transition: all 0.2s ease; }
+  .tag { background-color: #8b5cf6; color: white; padding: 2px 6px; border-radius: 9999px; font-size: 0.75rem; margin-right: 3px; }
+  input[type="file"] { color: white; }
+</style>
+</head>
+<body class="bg-black text-white">
+<div class="container mx-auto p-4">
+
+  <!-- Titre avec manettes -->
+  <div class="flex items-center justify-center mb-6 gap-4">
+    <!-- Manette gauche SVG -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01M21 12c0 4-3 8-8 8S5 16 5 12s3-8 8-8 8 4 8 8z" />
+    </svg>
+
+    <h1 class="text-4xl font-extrabold text-center">Mes Consoles Rétro</h1>
+
+    <!-- Manette droite SVG -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M6 12h.01M10 12h.01M14 12h.01M18 12h.01M21 12c0 4-3 8-8 8S5 16 5 12s3-8 8-8 8 4 8 8z" />
+    </svg>
+  </div>
+
+  <!-- Barre de recherche -->
+  <div class="mb-6">
+    <input type="text" id="searchInput" placeholder="Rechercher console, jeu ou tag..." 
+           class="border border-gray-600 p-2 rounded w-full shadow bg-gray-900 text-white">
+  </div>
+
+  <div id="consoles" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+
+  <!-- Ajouter une console -->
+  <div class="mt-6 flex flex-col md:flex-row gap-2 items-center">
+    <input type="text" id="newConsole" placeholder="Ajouter une console" class="border border-gray-600 p-2 rounded w-full md:w-1/2 shadow bg-gray-900 text-white">
+    <input type="file" id="newConsoleFile" accept="image/*" class="border border-gray-600 p-2 rounded md:w-1/4 bg-gray-900">
+    <button id="addConsole" class="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700 shadow">Ajouter Console</button>
+  </div>
+</div>
+
+<script>
+let consoles = [];
+
+// Récupérer données sauvegardées
+const savedData = JSON.parse(localStorage.getItem("retroConsoles"));
+if (savedData) consoles = savedData;
+
+function saveData() { localStorage.setItem("retroConsoles", JSON.stringify(consoles)); }
+
+function render(filter = "") {
+  const container = document.getElementById("consoles");
+  container.innerHTML = "";
+  const filterLower = filter.toLowerCase();
+
+  consoles.forEach((consoleObj, index) => {
+    const matchesConsole = consoleObj.name.toLowerCase().includes(filterLower);
+    const matchesGames = consoleObj.games.some(game => 
+      game.name.toLowerCase().includes(filterLower) ||
+      (game.tags && game.tags.some(tag => tag.toLowerCase().includes(filterLower)))
+    );
+    if (!matchesConsole && !matchesGames) return;
+
+    const card = document.createElement("div");
+    card.className = "card bg-gray-900 rounded shadow p-4 flex flex-col items-center";
+
+    card.innerHTML = `
+      ${consoleObj.image ? `<img src="${consoleObj.image}" alt="${consoleObj.name}" class="h-32 object-contain mb-2 rounded">` : ""}
+      <h2 class="text-xl font-bold mb-2 text-center">${consoleObj.name}</h2>
+      
+      <!-- Changer l'image de la console -->
+      <div class="flex gap-2 mb-2 w-full">
+        <input type="file" id="changeConsoleFile-${index}" accept="image/*" class="border border-gray-600 p-1 rounded w-full bg-gray-800 text-white">
+        <button onclick="changeConsoleImage(${index})" class="bg-blue-600 text-white px-3 py-1 rounded hover:bg-blue-700">Changer Image</button>
+      </div>
+
+      <ul id="games-${index}" class="mb-2 w-full grid grid-cols-1 gap-2">
+        ${consoleObj.games
+          .filter(game => game.name.toLowerCase().includes(filterLower) || (game.tags && game.tags.some(tag => tag.toLowerCase().includes(filterLower))))
+          .map((game, i) => `
+            <li class="game-card flex flex-col md:flex-row md:justify-between items-center bg-gray-800 p-2 rounded shadow">
+              ${game.image ? `<img src="${game.image}" alt="${game.name}" class="h-12 w-12 object-contain rounded mr-2">` : ""}
+              <div class="flex-1">
+                <span class="font-medium">${game.name}</span>
+                <div class="flex flex-wrap mt-1">
+                  ${game.tags ? game.tags.map(tag => `<span class="tag">${tag}</span>`).join('') : ""}
+                </div>
+              </div>
+              <div class="flex gap-1 mt-2 md:mt-0">
+                <button onclick="removeGame(${index}, ${i})" class="bg-red-600 text-white px-2 py-1 rounded hover:bg-red-700">Supprimer</button>
+                <button onclick="addTagPrompt(${index}, ${i})" class="bg-blue-600 text-white px-2 py-1 rounded hover:bg-blue-700">Ajouter Tag</button>
+              </div>
+            </li>
+          `).join('')}
+      </ul>
+
+      <div class="flex flex-col gap-2 mb-2 w-full">
+        <input type="text" id="newGame-${index}" placeholder="Nom du jeu" class="border border-gray-600 p-1 rounded w-full shadow bg-gray-800 text-white">
+        <input type="file" id="newGameFile-${index}" accept="image/*" class="border border-gray-600 p-1 rounded w-full bg-gray-800 text-white">
+        <button onclick="addGame(${index})" class="bg-purple-600 text-white px-3 py-1 rounded hover:bg-purple-700 shadow">Ajouter Jeu</button>
+      </div>
+      <button onclick="removeConsole(${index})" class="bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700 w-full shadow">Supprimer Console</button>
+    `;
+    container.appendChild(card);
+  });
+}
+
+// Changer image console existante
+function changeConsoleImage(consoleIndex) {
+  const fileInput = document.getElementById(`changeConsoleFile-${consoleIndex}`);
+  if (fileInput.files && fileInput.files[0]) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      consoles[consoleIndex].image = e.target.result;
+      saveData();
+      render(document.getElementById("searchInput").value);
+    };
+    reader.readAsDataURL(fileInput.files[0]);
+  }
+}
+
+// Ajouter console
+document.getElementById("addConsole").addEventListener("click", () => {
+  const nameInput = document.getElementById("newConsole");
+  const fileInput = document.getElementById("newConsoleFile");
+  const name = nameInput.value.trim();
+  if (!name) return;
+
+  if (fileInput.files && fileInput.files[0]) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      consoles.push({ name: name, image: e.target.result, games: [] });
+      nameInput.value = "";
+      fileInput.value = "";
+      saveData();
+      render(document.getElementById("searchInput").value);
+    };
+    reader.readAsDataURL(fileInput.files[0]);
+  } else {
+    consoles.push({ name: name, image: "", games: [] });
+    nameInput.value = "";
+    saveData();
+    render(document.getElementById("searchInput").value);
+  }
+});
+
+// Ajouter jeu
+function addGame(consoleIndex) {
+  const nameInput = document.getElementById(`newGame-${consoleIndex}`);
+  const fileInput = document.getElementById(`newGameFile-${consoleIndex}`);
+  const gameName = nameInput.value.trim();
+  if (!gameName) return;
+
+  if (fileInput.files && fileInput.files[0]) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      consoles[consoleIndex].games.push({ name: gameName, image: e.target.result, tags: [] });
+      nameInput.value = "";
+      fileInput.value = "";
+      saveData();
+      render(document.getElementById("searchInput").value);
+    };
+    reader.readAsDataURL(fileInput.files[0]);
+  } else {
+    consoles[consoleIndex].games.push({ name: gameName, image: "", tags: [] });
+    nameInput.value = "";
+    saveData();
+    render(document.getElementById("searchInput").value);
+  }
+}
+
+// Ajouter tag
+function addTagPrompt(consoleIndex, gameIndex) {
+  const tag = prompt("Entrez un tag pour ce jeu:");
+  if (!tag) return;
+  if (!consoles[consoleIndex].games[gameIndex].tags) consoles[consoleIndex].games[gameIndex].tags = [];
+  consoles[consoleIndex].games[gameIndex].tags.push(tag);
+  saveData();
+  render(document.getElementById("searchInput").value);
+}
+
+// Supprimer
+function removeGame(consoleIndex, gameIndex) {
+  consoles[consoleIndex].games.splice(gameIndex, 1);
+  saveData();
+  render(document.getElementById("searchInput").value);
+}
+function removeConsole(index) {
+  consoles.splice(index, 1);
+  saveData();
+  render(document.getElementById("searchInput").value);
+}
+
+// Recherche
+document.getElementById("searchInput").addEventListener("input", (e) => {
+  render(e.target.value);
+});
+
+// Affichage initial
+render();
+</script>
+</body>
+</html>
